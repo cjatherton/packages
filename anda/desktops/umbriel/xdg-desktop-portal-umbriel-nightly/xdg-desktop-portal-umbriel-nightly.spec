@@ -1,8 +1,8 @@
 %global debug_package   %{nil}
 
-%global commit          426d3d433d5a738d4abf01474c34487f884396ae
+%global commit          f3803323d16fb61b64784444e7c97047c50cd718
 %global shortcommit     %(c=%{commit}; echo ${c:0:7})
-%global commitdate      20261125
+%global commitdate      20261202
 
 Name:   	xdg-desktop-portal-umbriel-nightly
 Version:	0^%{commitdate}git.%{shortcommit}

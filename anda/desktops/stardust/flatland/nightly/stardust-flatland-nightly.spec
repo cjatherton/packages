@@ -1,5 +1,5 @@
-%global commit 0ba52a846b2e341373d0c4f1b304de51d37fac5d
-%global commit_date 20261121
+%global commit 172765e87eb9affb610b16d5737423ee42a02385
+%global commit_date 20261201
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 # Exclude input files from mangling
 %global __brp_mangle_shebangs_exclude_from ^/usr/src/.*$

@@ -1,8 +1,8 @@
-%global commit d5cf0291352620817c01759a3cd23d86c467f23b
-%global commit_date 20261202
+%global commit 8d1e8416f9a479b96e445a4e69ccf06947a13072
+%global commit_date 20261208
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 
-%global ver v26.11.0
+%global ver v26.11.1
 
 Name:           continuwuity-nightly
 Version:        %(echo "%{ver}" | sed 's/-/~/g;s/v//')^%{commit_date}git.%{shortcommit}

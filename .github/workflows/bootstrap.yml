@@ -19,16 +19,11 @@ jobs:
     container:
       image: registry.fedoraproject.org/fedora-minimal:${{ matrix.version }}
       options: --cap-add=SYS_ADMIN --privileged
-    defaults:
-      run:
-        shell: bash
-    env:
-      GLOBIGNORE: "*-debuginfo-*.rpm:*-debugsource-*.rpm"
     steps:
       - name: Install repositories
         run: |
-          dnf5 swap -y --setopt=install_weak_deps=False systemd-standalone-sysusers systemd
-          dnf5 install -y --setopt=install_weak_deps=False curl wget git-core openssl-devel cargo podman fuse-overlayfs dnf5-plugins rpmbuild lld
+          dnf swap -y --setopt=install_weak_deps=False systemd-standalone-sysusers systemd
+          dnf install -y --setopt=install_weak_deps=False curl wget git-core openssl-devel cargo podman fuse-overlayfs dnf-plugins rpmbuild lld
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,16 +44,16 @@ jobs:
           mkdir -p anda-build/rpm/rpms
           rpmbuild -bb anda/terra/srpm-macros/*.spec --undefine=_disable_source_fetch -D "_sourcedir $(pwd)/anda/terra/srpm-macros/" -D "_rpmdir $(pwd)/anda-build/rpm/rpms/"
           mv ./anda-build/rpm/rpms/*/anda-*.rpm ./anda-build/rpm/rpms/
-          dnf5 install -y ./anda-build/rpm/rpms/anda-*.rpm
+          dnf install -y ./anda-build/rpm/rpms/anda-*.rpm
 
       - name: Install build dependencies
-        run: dnf5 builddep -y anda/terra/{mock-configs,srpm-macros,appstream-helper,cli-tools}/*.spec anda/{buildsys/anda,tools/subatomic,tools/cargo4rpm}/*.spec anda/langs/haskell/ghc-rozbir/*.spec
+        run: dnf builddep -y anda/terra/{mock-configs,srpm-macros,appstream-helper,cli-tools}/*.spec anda/{buildsys/anda,tools/subatomic,tools/cargo4rpm}/*.spec anda/langs/haskell/ghc-rozbir/*.spec anda/tools/tavro/*.spec
 
       - name: Install Anda
         run: |
           rpmbuild -bb anda/buildsys/anda/*.spec --undefine=_disable_source_fetch -D "_sourcedir $(pwd)/anda/buildsys/anda/" -D "_rpmdir $(pwd)/anda-build/rpm/rpms/"
           mv ./anda-build/rpm/rpms/*/anda-*.rpm ./anda-build/rpm/rpms/
-          dnf5 install -y ./anda-build/rpm/rpms/anda-*.rpm
+          dnf install -y ./anda-build/rpm/rpms/anda-*.rpm
 
       - name: Build terra-mock-configs
         run: |
@@ -73,7 +68,7 @@ jobs:
       - name: Build terra-cli-tools
         run: anda build -D "vendor Terra" -rrpmbuild anda/terra/cli-tools/pkg
       - name: Install terra-mock-configs
-        run: dnf5 install -y anda-build/rpm/rpms/terra-mock-configs*.rpm
+        run: dnf install -y anda-build/rpm/rpms/terra-mock-configs*.rpm
 
       - name: Build terra-gpg-keys
         run: anda build -D "vendor Terra" -rrpmbuild anda/terra/gpg-keys/pkg
@@ -87,20 +82,38 @@ jobs:
       - name: Build terra-cli-tools
         run: anda build -D "vendor Terra" -rrpmbuild anda/terra/cli-tools/pkg
 
-      - name: Build and install rozbir
+      - name: Build tavro
+        run: anda build -D "vendor Terra" -rrpmbuild anda/tools/tavro/pkg
+
+      - name: Install tavro
+        run: dnf install -y ./anda-build/rpm/rpms/tavro*.rpm
+
+      - name: Build rozbir
+        run: anda build -D "vendor Terra" -rrpmbuild anda/langs/haskell/ghc-rozbir/pkg
+
+      - name: Install rozbir
+        shell: bash
         run: |
-          anda build -D "vendor Terra" -rrpmbuild anda/langs/haskell/ghc-rozbir/pkg
-          dnf5 install -y ./anda-build/rpm/rpms/ghc-rozbir*.rpm
+          export GLOBIGNORE="*debuginfo*:*debugsource*"
+          dnf install -y ./anda-build/rpm/rpms/ghc-rozbir*.rpm
+
+      - name: Install oglyad build depdendencies
+        run: dnf builddep -y anda/terra/oglyad/*.spec
 
       - name: Build oglyad
-        run: |
-          dnf5 builddep -y anda/terra/oglyad/*.spec
-          anda build -D "vendor Terra" -rrpmbuild anda/terra/oglyad/pkg
+        run: anda build -D "vendor Terra" -rrpmbuild anda/terra/oglyad/pkg
 
       - name: Build Subatomic
         run: anda build -D "vendor Terra" -rrpmbuild anda/tools/subatomic/pkg
-      - name: Install satm
-        run: dnf5 install -y ./anda-build/rpm/rpms/subatomic-cli-1*.rpm
+        
+      - name: Install Subatomic
+        shell: bash
+        run: |
+          export GLOBIGNORE="*debuginfo*:*debugsource*"
+          dnf install -y ./anda-build/rpm/rpms/subatomic-cli-*.rpm
+
+      - name: Tidy up output directory
+        run: rmdir anda-build/rpm/rpms/{noarch,aarch64,x86_64} | true
 
       - name: Upload packages to subatomic
         run: |
